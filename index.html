@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LumaGuide: Distribution Shaping for Training-Free HDR Generation in Diffusion Models</title>
+<meta name="description" content="LumaGuide steers pretrained diffusion models toward HDR-consistent luminance distributions at sampling time, without modifying model weights." />
+<meta property="og:title" content="LumaGuide" />
+<meta property="og:description" content="Training-free HDR generation by reshaping luminance distributions at sampling time." />
+<meta property="og:image" content="static/images/teaser.jpg" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --bg:       #ffffff;
+    --text:     #1a1a1a;
+    --muted:    #5a5a5a;
+    --line:     #e6e6e6;
+    --accent:   #c44512;
+    --code-bg:  #f6f5f1;
+    --maxw:     880px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ::selection { background: rgba(196, 69, 18, 0.15); }
+
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+
+  /* HEADER */
+  .head {
+    text-align: center;
+    padding: 64px 24px 36px;
+  }
+  h1.title {
+    font-size: clamp(28px, 4.2vw, 44px);
+    line-height: 1.18;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin: 0 0 18px;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  h1.title .pname { color: var(--accent); }
+  .venue {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .authors {
+    font-size: 17px;
+    margin: 18px 0 8px;
+    color: var(--text);
+  }
+  .authors a { color: var(--text); border-bottom: 1px solid transparent; }
+  .authors a:hover { color: var(--accent); border-color: var(--accent); text-decoration: none; }
+  .authors sup { font-size: 11px; color: var(--accent); margin-left: 1px; }
+  .affil { font-size: 14px; color: var(--muted); }
+  .affil sup { font-size: 11px; color: var(--accent); margin-right: 2px; }
+
+  .buttons {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+    margin-top: 26px;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--text);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all .15s ease;
+  }
+  .btn:hover { background: var(--text); color: #fff; border-color: var(--text); text-decoration: none; }
+  .btn svg { width: 15px; height: 15px; }
+
+  /* TEASER */
+  .teaser {
+    max-width: 1100px;
+    margin: 24px auto 56px;
+    padding: 0 24px;
+  }
+  .teaser img { width: 100%; display: block; border-radius: 6px; }
+
+  /* SECTIONS */
+  section { padding: 32px 0; }
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 18px;
+    color: var(--text);
+  }
+  p { margin: 0 0 14px; color: #2a2a2a; }
+  p.small { font-size: 14px; color: var(--muted); }
+  .abstract p { text-align: justify; hyphens: auto; }
+
+  /* FIGURES */
+  figure { margin: 28px 0; }
+  figure img { width: 100%; display: block; border: 1px solid var(--line); border-radius: 4px; }
+  figcaption {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+    text-align: justify;
+  }
+  figcaption strong { color: var(--text); font-weight: 600; }
+
+  /* TABLES */
+  .tablewrap {
+    margin: 24px 0 36px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .tablewrap .tablehead {
+    padding: 14px 18px 8px;
+    border-bottom: 1px solid var(--line);
+    background: #fafaf8;
+  }
+  .tablewrap .tablehead h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .tablewrap .tablehead p {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .table-scroll { overflow-x: auto; }
+  table.t {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-feature-settings: "tnum";
+  }
+  table.t th, table.t td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #f0eee8;
+  }
+  table.t thead th {
+    font-weight: 500;
+    color: var(--muted);
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: #fafaf8;
+  }
+  table.t td { color: #2a2a2a; }
+  table.t tbody tr:last-child td { border-bottom: none; }
+  table.t .num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.t tr.ours td {
+    background: #fdf5ec;
+    color: var(--text);
+  }
+  table.t tr.ours td:first-child {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  table.t tr.ours strong { color: var(--text); font-weight: 700; }
+  table.t strong { font-weight: 700; color: var(--text); }
+
+  /* BIBTEX */
+  pre.bib {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 18px;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #2a2a2a;
+    overflow-x: auto;
+    margin: 0;
+  }
+
+  /* FOOTER */
+  footer {
+    margin-top: 40px;
+    padding: 24px 24px 36px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+  }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--accent); }
+
+  /* Anchor offset */
+  section[id] { scroll-margin-top: 24px; }
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="head">
+  <div class="venue">arXiv preprint · 2026</div>
+  <h1 class="title">
+    <span class="pname">LumaGuide:</span>
+    Distribution Shaping for Training-Free<br/>
+    HDR Generation in Diffusion Models
+  </h1>
+
+  <div class="authors">
+    <a href="#">Bowen Chen</a><sup>1</sup>&nbsp;&nbsp;
+    <a href="https://shreshthsaini.github.io/">Shreshth Saini</a><sup>1</sup>&nbsp;&nbsp;
+    <a href="#">Balu Adsumilli</a><sup>2</sup>&nbsp;&nbsp;
+    <a href="#">Alan C. Bovik</a><sup>1</sup>
+  </div>
+  <div class="affil">
+    <sup>1</sup>The University of Texas at Austin&nbsp;&nbsp;&nbsp;
+    <sup>2</sup>Google
+  </div>
+
+  <div class="buttons">
+    <!-- TODO: replace # with arXiv URL -->
+    <a class="btn" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M16 4v4h4"/></svg>
+      arXiv
+    </a>
+    <a class="btn" href="LumaGuide.pdf" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 14h6M9 18h6M9 10h2"/></svg>
+      Paper
+    </a>
+    <a class="btn" href="https://github.com/shreshthsaini/LumaGuide" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.55v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.31-1.27-1.66-1.27-1.66-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.72-1.54-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.77.12 3.06.74.81 1.18 1.84 1.18 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.07.78 2.16v3.21c0 .31.21.66.8.55 4.56-1.52 7.85-5.83 7.85-10.91C23.5 5.65 18.35.5 12 .5Z"/></svg>
+      Code
+    </a>
+    <a class="btn" href="#bibtex">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      BibTeX
+    </a>
+  </div>
+</header>
+
+<!-- TEASER -->
+<div class="teaser">
+  <figure>
+    <img src="static/images/teaser.jpg" alt="LumaGuide teaser" />
+    <figcaption>
+      <strong>Figure&nbsp;1.</strong> LumaGuide steers a pretrained diffusion model toward
+      HDR-consistent luminance distributions at sampling time — without modifying any model weights.
+      Generated outputs preserve semantic content while producing structured highlights and faithful
+      shadow detail under exposure adjustment, matching target HDR statistics in PQ space.
+    </figcaption>
+  </figure>
+</div>
+
+<!-- ABSTRACT -->
+<div class="wrap">
+  <section id="abstract" class="abstract">
+    <h2>Abstract</h2>
+    <p>
+      Pretrained diffusion models generate realistic images, but their outputs remain constrained by the
+      statistical biases of their training data, limiting their ability to produce high dynamic range
+      (HDR) content. In this work, we introduce <b>LumaGuide</b>, a training-free framework for
+      distribution shaping in diffusion models. Instead of modifying model parameters, LumaGuide steers
+      the sampling process to match target feature distributions via differentiable energy-based
+      guidance. We instantiate this framework for HDR generation by controlling luminance distributions
+      in perceptually uniform PQ space. Our results show that aligning luminance histograms can induce
+      HDR-consistent behavior, including coherent highlights and preserved shadow detail, while
+      maintaining semantic fidelity. Beyond HDR, LumaGuide enables flexible specification of target
+      distributions through data-driven presets, reference images, or text-driven predictors, and
+      extends naturally to video generation with temporal consistency constraints.
+    </p>
+  </section>
+
+  <!-- METHOD -->
+  <section id="method">
+    <h2>Method</h2>
+    <p>
+      At every denoising step, LumaGuide computes a differentiable soft histogram of the predicted clean
+      image in perceptually uniform PQ space and minimizes a Wasserstein-1 distance to a target
+      histogram. The resulting gradient is back-propagated through the VAE decoder to shape the
+      sampling velocity. Because the histogram is permutation-invariant, the diffusion prior is free to
+      handle semantics and spatial structure — LumaGuide only constrains the global luminance statistics.
+    </p>
+    <figure>
+      <img src="static/images/method.png" alt="Method overview" />
+      <figcaption>
+        <strong>Figure&nbsp;2.</strong> Method overview. We form a soft PQ-luminance histogram of the
+        Tweedie estimate at each step, compute a Wasserstein-1 distance to the target distribution,
+        and use its gradient as an additive guidance term on the velocity / score.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results">
+    <h2>Results</h2>
+    <p>
+      LumaGuide reshapes the generated PQ-luminance histograms toward the target HDR distribution while
+      preserving semantic structure, across Flux.1, SD3, SDXL, and CogVideoX. No fine-tuning is
+      required.
+    </p>
+
+    <figure>
+      <img src="static/images/compare.jpg" alt="Per-pixel PQ luminance comparison under exposure adjustment" />
+      <figcaption>
+        <strong>Figure&nbsp;3.</strong> Per-pixel PQ-luminance surface for the same seed and prompt.
+        The Flux.1 baseline (top) overshoots into clipped highlights; LumaGuide (bottom) redistributes
+        mass into mid-tones and preserves the highlight gradient, matching the target HDR distribution.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="static/images/histogram.jpg" alt="Histogram alignment plots" />
+      <figcaption>
+        <strong>Figure&nbsp;4.</strong> Luminance histogram alignment. Generated PQ histograms before
+        and after guidance, alongside the HDR target distribution.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="static/images/subjective.jpg" alt="Subjective study results" />
+      <figcaption>
+        <strong>Figure&nbsp;5.</strong> Subjective study. Human-preference results against HDR
+        baselines, reported in JOD units.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="static/images/fig3.png" alt="Ablations on guidance scale, schedule and bins" />
+      <figcaption>
+        <strong>Figure&nbsp;6.</strong> Ablations on guidance scale, schedule, and the number of
+        histogram bins.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- TABLES -->
+  <section id="tables">
+    <h2>Quantitative comparison</h2>
+    <p class="small">
+      Best value per column is in <b>bold</b>. LumaGuide rows are highlighted. Arrows indicate the
+      direction of better.
+    </p>
+
+    <!-- Table 1 -->
+    <div class="tablewrap">
+      <div class="tablehead">
+        <h3>Table 1. Comparison with HDR generation baselines.</h3>
+        <p>Best alignment and largest dynamic range — competitive quality, moderate runtime, and entirely training-free.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="t">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th class="num">Q-quality&nbsp;↑</th>
+              <th class="num">Q-alignment&nbsp;↑</th>
+              <th class="num">DR<sub>stops</sub>&nbsp;↑</th>
+              <th class="num">JOD&nbsp;↑</th>
+              <th class="num">Time&nbsp;↓</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>LEDiff</td><td class="num">0.425</td><td class="num">0.612</td><td class="num">4.71</td><td class="num">−0.88</td><td class="num">~8.6&nbsp;s</td></tr>
+            <tr><td>BracketDiffusion</td><td class="num">0.448</td><td class="num">0.648</td><td class="num">12.25</td><td class="num">−0.30</td><td class="num">~389&nbsp;s</td></tr>
+            <tr><td>X2HDR</td><td class="num"><strong>0.579</strong></td><td class="num">0.773</td><td class="num">11.41</td><td class="num">+0.43</td><td class="num"><strong>~6&nbsp;s</strong></td></tr>
+            <tr class="ours"><td>LumaGuide</td><td class="num">0.568</td><td class="num"><strong>0.814</strong></td><td class="num"><strong>14.99</strong></td><td class="num"><strong>+0.75</strong></td><td class="num">7.8&nbsp;s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Table 2 -->
+    <div class="tablewrap">
+      <div class="tablehead">
+        <h3>Table 2. Ablation of feature domain and distance.</h3>
+        <p>PQ-space guidance with W<sub>1</sub> dominates linear-domain and ℓ<sub>2</sub>/KL variants.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="t">
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Distance</th>
+              <th class="num">uW<sub>1</sub>&nbsp;↓</th>
+              <th class="num">p50<sub>dist</sub>&nbsp;↓</th>
+              <th class="num">p99<sub>dist</sub>&nbsp;↓</th>
+              <th class="num">DR<sub>stops</sub>&nbsp;↑</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Linear</td><td>W<sub>1</sub></td><td class="num">3.73</td><td class="num">0.115</td><td class="num">0.199</td><td class="num">16.37</td></tr>
+            <tr><td>Linear</td><td>ℓ<sub>2</sub></td><td class="num">3.79</td><td class="num">0.116</td><td class="num">0.207</td><td class="num">16.33</td></tr>
+            <tr><td>PQ</td><td>ℓ<sub>2</sub></td><td class="num">3.40</td><td class="num">0.100</td><td class="num">0.206</td><td class="num">16.18</td></tr>
+            <tr><td>PQ</td><td>KL</td><td class="num">2.06</td><td class="num">0.065</td><td class="num">0.143</td><td class="num"><strong>16.51</strong></td></tr>
+            <tr class="ours"><td>PQ</td><td>W<sub>1</sub></td><td class="num"><strong>0.58</strong></td><td class="num"><strong>0.024</strong></td><td class="num"><strong>0.053</strong></td><td class="num">14.99</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Table 3 -->
+    <div class="tablewrap">
+      <div class="tablehead">
+        <h3>Table 3. Cross-backbone results.</h3>
+        <p>Drop-in across Flux.1, SD3 and SDXL — no retraining.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="t">
+          <thead>
+            <tr>
+              <th>Backbone</th>
+              <th class="num">Q-quality&nbsp;↑</th>
+              <th class="num">Q-alignment&nbsp;↑</th>
+              <th class="num">DR (stops)&nbsp;↑</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="ours"><td>Flux.1</td><td class="num"><strong>0.568</strong></td><td class="num"><strong>0.814</strong></td><td class="num">14.99</td></tr>
+            <tr><td>SD3</td><td class="num">0.512</td><td class="num">0.795</td><td class="num">15.42</td></tr>
+            <tr><td>SDXL</td><td class="num">0.431</td><td class="num">0.655</td><td class="num"><strong>15.90</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIDEO -->
+  <section id="video">
+    <h2>HDR video generation</h2>
+    <p>
+      Applying the same distribution shaping objective to a pretrained video diffusion model
+      (CogVideoX) yields zero-shot HDR video synthesis. A Temporal Luminance Coherence (TLC) term
+      penalizes highlight flicker across frames while preserving motion and semantics.
+    </p>
+    <figure>
+      <img src="static/images/video.jpg" alt="HDR video frame strip" />
+      <figcaption>
+        <strong>Figure&nbsp;7.</strong> Selected frames from an HDR video clip generated under TLC
+        guidance. Video reel coming soon.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- BIBTEX -->
+  <section id="bibtex">
+    <h2>BibTeX</h2>
+<pre class="bib">@article{chen2026lumaguide,
+  title   = {LumaGuide: Distribution Shaping for Training-Free HDR Generation in Diffusion Models},
+  author  = {Chen, Bowen and Saini, Shreshth and Adsumilli, Balu and Bovik, Alan C.},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+  </section>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  Website template inspired by <a href="https://nerfies.github.io/">Nerfies</a>.<br/>
+  &copy; 2026 The University of Texas at Austin &amp; Google.
+</footer>
+
+</body>
+</html>
