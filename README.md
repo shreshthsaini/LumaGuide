@@ -2,103 +2,220 @@
 
 # LumaGuide: Distribution Shaping for Training-Free HDR Generation in Diffusion Models
 
-[Bowen Chen](#)<sup>1</sup>, &nbsp; [Shreshth Saini](https://shreshthsaini.github.io/)<sup>1</sup>, &nbsp; [Balu Adsumilli](#)<sup>2</sup>, &nbsp; [Alan C. Bovik](#)<sup>1</sup>
+<p align="center">
+  <a href="./LumaGuide.pdf"><img src="https://img.shields.io/badge/Paper-PDF-red?style=flat-square&labelColor=444444" alt="Paper PDF"></a>
+  <a href="#"><img src="https://img.shields.io/badge/Paper-arXiv%20(soon)-b31b1b?style=flat-square&labelColor=444444" alt="arXiv coming soon"></a>
+  <a href="https://shreshthsaini.github.io/LumaGuide/"><img src="https://img.shields.io/badge/Project-Page-1f6feb?style=flat-square&labelColor=444444" alt="Project Page"></a>
+  <a href="#"><img src="https://img.shields.io/badge/Notebook-Colab%20(soon)-F9AB00?style=flat-square&labelColor=444444" alt="Colab coming soon"></a>
+</p>
 
-<sup>1</sup>The University of Texas at Austin &nbsp;&nbsp;&nbsp; <sup>2</sup>Google
+✨ **Under Review at NeurIPS 2026** ✨
 
-**Under review at NeurIPS 2026**
 
-[Project Page](https://shreshthsaini.github.io/LumaGuide/) &nbsp;·&nbsp;
-[Paper (PDF)](./LumaGuide.pdf) &nbsp;·&nbsp;
-ArXiv (coming soon) &nbsp;·&nbsp;
-[BibTeX](#citation)
+**[Bowen Chen](#)<sup>1</sup> ·
+[Shreshth Saini](https://shreshthsaini.github.io/)<sup>1</sup> ·
+[Balu Adsumilli](#)<sup>2</sup> ·
+[Alan C. Bovik](#)<sup>1</sup>**
 
-<img src="static/images/teaser.jpg" alt="LumaGuide teaser" width="90%"/>
+<sup>1</sup> The University of Texas at Austin &nbsp;&nbsp; <sup>2</sup> Google
 
 </div>
 
----
+LumaGuide is a **training-free** framework for distribution shaping in pretrained diffusion models. Instead of touching weights, we steer the sampling trajectory to match a target feature distribution via differentiable, energy-based guidance — and instantiate it for HDR generation by shaping luminance in perceptually uniform PQ space.
 
-## Overview
+🚀 **Training-free:** no fine-tuning, no LoRAs, no auxiliary decoders — plug into the sampler  
+🎯 **Distribution-level control:** soft PQ-luminance histogram + Wasserstein-1 guidance preserves semantics while reshaping global statistics  
+🧩 **Backbone-agnostic:** drop-in across Flux.1, SD3, SDXL — and CogVideoX for video  
+🎬 **Zero-shot HDR video:** Temporal Luminance Coherence (TLC) extends the objective to videos without retraining  
+🧪 **Flexible targets:** data-driven presets, reference images, or text-driven predictors  
 
-LumaGuide is a **training-free** framework for distribution shaping in pretrained diffusion models. Instead of modifying model parameters, it steers the sampling trajectory to match a target feature distribution via differentiable, energy-based guidance.
+<p align="center">
+  <img src="static/images/teaser.jpg" alt="LumaGuide teaser" width="92%">
+</p>
 
-We instantiate the framework for **HDR generation** by controlling luminance distributions in perceptually uniform PQ space. At every denoising step, LumaGuide computes a differentiable soft histogram of the predicted clean image, minimizes a Wasserstein-1 distance to a target histogram, and back-propagates the gradient through the VAE decoder to shape the sampling velocity. Because the histogram is permutation-invariant, the diffusion prior is free to handle semantics and spatial structure — LumaGuide only constrains the global luminance statistics.
+## 🔥 News
 
-The same objective extends to **video diffusion** (CogVideoX) with a Temporal Luminance Coherence (TLC) term that suppresses highlight flicker across frames.
+- **[2026/05/13]** Project page is live: https://shreshthsaini.github.io/LumaGuide/.
+- **[2026/05/13]** Paper submitted to NeurIPS 2026.
+- **Coming soon** — code, pretrained targets, and a Colab demo. Track progress in the [Roadmap](#-roadmap) below.
 
-<div align="center">
-  <img src="static/images/method.png" alt="Method overview" width="85%"/>
-</div>
+> ⚠️ **Code release status:** This repository currently hosts the project page and the paper PDF. The sections below describe the **intended** code layout and CLI — they are previewed here so reviewers and early readers can see what is coming. Commands marked with `# (coming soon)` will not run yet.
 
-## Highlights
+## 📋 Roadmap
 
-- **Training-free.** Plug-in guidance at sampling time; no fine-tuning, no weight updates.
-- **Backbone-agnostic.** Drop-in across Flux.1, SD3, SDXL, and CogVideoX.
-- **Perceptual feature space.** Soft PQ-luminance histograms + W<sub>1</sub> distance outperform linear-domain and ℓ<sub>2</sub>/KL variants.
-- **Flexible targets.** Data-driven presets, reference images, or text-driven predictors.
-- **Video extension.** Temporal Luminance Coherence (TLC) for zero-shot HDR video synthesis.
+The release is staged. Items will be checked off as PRs land.
 
-## Repository layout
-
-```
-LumaGuide/
-├── index.html             # Project page (served via GitHub Pages)
-├── static/                # Page assets (teaser, method, results figures)
-├── LumaGuide.pdf          # Paper preprint
-└── README.md
-```
-
-The code release will live in a `src/` (or similarly named) directory — see the TODO list below.
-
-## TODO — repository roadmap
-
-The project page is live. Code, demos, and benchmarks will be added as the paper progresses through review.
-
-### Code release
-- [ ] Reference PyTorch implementation of distribution-shaping guidance (`src/lumaguide/`)
-- [ ] Soft differentiable histogram + W<sub>1</sub> distance module
-- [ ] PQ-space luminance utilities
+### Code
+- [ ] Reference PyTorch implementation (`src/lumaguide/`)
+- [ ] Soft differentiable histogram + Wasserstein-1 distance module
+- [ ] PQ-space luminance utilities (forward + inverse PQ, OETF/EOTF helpers)
 - [ ] Sampler hooks for Flux.1, SD3, SDXL
 - [ ] CogVideoX integration with Temporal Luminance Coherence (TLC)
-- [ ] Configuration files (Hydra/YAML) for paper results
-- [ ] `requirements.txt` / `environment.yml` and pinned dependency versions
-- [ ] `LICENSE` (planned: MIT or Apache-2.0)
+- [ ] Hydra/YAML configs to reproduce all paper results
+- [ ] `requirements.txt` / `pyproject.toml` with pinned dependencies
+- [ ] `LICENSE` (planned: MIT)
 
 ### Demo
-- [ ] Minimal `demo.py` — single prompt → HDR image with LumaGuide
-- [ ] Jupyter notebook walkthrough (`notebooks/quickstart.ipynb`)
-- [ ] Hugging Face Spaces / Gradio demo
-- [ ] Pre-built Colab notebook with free-tier GPU defaults
+- [ ] Minimal `demo.py` — text prompt → HDR image with LumaGuide
+- [ ] `notebooks/quickstart.ipynb` walkthrough
+- [ ] Colab notebook (free-tier GPU defaults)
+- [ ] Hugging Face Space (Gradio)
 
-### Pretrained assets / data
-- [ ] Released target HDR histogram presets (per dataset, per scene category)
+### Pretrained assets
+- [ ] Target HDR luminance histograms (per dataset & scene category)
 - [ ] Reference-image conditioning examples
-- [ ] Subjective-study stimuli and JOD scores (release subject to IRB / data licensing)
+- [ ] Subjective-study stimuli + JOD scores (subject to data licensing)
 
 ### Evaluation
-- [ ] Evaluation scripts for Q-quality, Q-alignment, DR<sub>stops</sub>, and JOD
-- [ ] Scripts to reproduce Tables 1–3 from the paper
+- [ ] Scripts for Q-quality, Q-alignment, DR<sub>stops</sub>, JOD
+- [ ] Reproduction scripts for Tables 1–3
 - [ ] Baseline configs (LEDiff, BracketDiffusion, X2HDR)
 
 ### Docs & polish
-- [ ] arXiv submission + link
-- [ ] `docs/method.md` with derivation of the soft-histogram gradient
+- [ ] arXiv preprint + canonical citation
+- [ ] `docs/method.md` — soft-histogram gradient derivation
 - [ ] `CONTRIBUTING.md`
-- [ ] Project page: replace placeholder author links, add video reel
+- [ ] Project page: video reel, author profile links
 
-## Local preview of the project page
+## ⚙️ Environment Setup *(coming soon)*
+
+LumaGuide will be installable with either **Conda** or **uv**. The intended setup mirrors common HDR/diffusion pipelines and targets **PyTorch 2.4+ (CUDA 12.4)**.
+
+### Option 1: Conda
 
 ```bash
-git clone https://github.com/shreshthsaini/LumaGuide.git
-cd LumaGuide
-python3 -m http.server 8000
-# open http://localhost:8000
+# (coming soon)
+conda create --name lumaguide python=3.10 -y
+conda activate lumaguide
+pip install -r requirements.txt
 ```
+
+### Option 2: uv
+
+```bash
+# (coming soon)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
+source .venv/bin/activate
+```
+
+## 🧱 Pretrained Backbones
+
+LumaGuide is **training-free** — it requires only a frozen diffusion backbone. The reference implementation will support:
+
+- **Flux.1** — primary backbone in the paper
+- **Stable Diffusion 3 (SD3)**
+- **SDXL**
+- **CogVideoX** — for HDR video generation with TLC
+
+Backbone weights should be downloaded from their official sources and placed under `pretrain/` (full instructions will ship with the code release).
+
+## 📍 Minimal Usage *(API preview)*
+
+The release will expose a small, sampler-level API. The snippet below is a **preview** of the intended interface; it does not run yet.
+
+```python
+# (coming soon)
+from lumaguide import build_pipeline, load_target_histogram
+
+# Load a frozen diffusion backbone wrapped with LumaGuide hooks
+pipe = build_pipeline(backbone="flux.1-dev", device="cuda")
+
+# Target HDR luminance distribution (preset / reference image / text predictor)
+target = load_target_histogram(preset="hdr_outdoor")
+
+# Generate with distribution-shaping guidance
+image = pipe(
+    prompt="a sunset over the ocean, golden highlights, deep shadows",
+    target_distribution=target,
+    guidance_scale=7.5,          # text CFG
+    lumaguide_scale=3.0,         # distribution-shaping strength
+    lumaguide_schedule="cosine", # ramp guidance over timesteps
+    num_inference_steps=50,
+)
+image.save("hdr_sunset.png")
+```
+
+For HDR video with Temporal Luminance Coherence:
+
+```python
+# (coming soon)
+from lumaguide import build_video_pipeline
+
+video_pipe = build_video_pipeline(backbone="cogvideox", device="cuda")
+video = video_pipe(
+    prompt="city traffic at night, glowing streetlights",
+    target_distribution=target,
+    lumaguide_scale=3.0,
+    tlc_scale=1.0,               # Temporal Luminance Coherence
+    num_frames=49,
+)
+```
+
+## 🚀 HDR Image Generation *(preview)*
+
+Reproduce Table 1 (image-level HDR baselines) once the code lands:
+
+```bash
+# (coming soon)
+python eval_hdr_image.py \
+    --backbone flux.1-dev \
+    --target hdr_outdoor \
+    --lumaguide-scale 3.0 \
+    --prompts data/prompts/eval.txt \
+    --out runs/lumaguide_flux
+```
+
+#### Key arguments (planned)
+
+- `--backbone`: `flux.1-dev`, `sd3`, `sdxl`
+- `--target`: histogram preset or path to a reference image
+- `--lumaguide-scale`: guidance strength
+- `--lumaguide-schedule`: `constant`, `cosine`, `linear`
+- `--num-bins`: number of histogram bins (default: 64)
+- `--feature-space`: `pq` (default) or `linear`
+
+## 🎬 HDR Video Generation *(preview)*
+
+Reproduce the video reel with Temporal Luminance Coherence:
+
+```bash
+# (coming soon)
+python eval_hdr_video.py \
+    --backbone cogvideox \
+    --target hdr_outdoor \
+    --lumaguide-scale 3.0 \
+    --tlc-scale 1.0 \
+    --num-frames 49 \
+    --prompts data/prompts/video.txt \
+    --out runs/lumaguide_video
+```
+
+## 💡 Why LumaGuide Works
+
+LumaGuide rests on two observations about how distribution constraints interact with diffusion sampling.
+
+**(i) Diffusion priors already encode rich semantics; HDR is a *distributional* mismatch.** Pretrained image/video diffusion models reproduce the *statistical biases* of their training data — mostly 8-bit, SDR content. They can generate plausible scenes but cannot reach the dynamic range of real HDR captures. LumaGuide leaves the semantic prior untouched and only constrains *global luminance statistics*, so the model is free to handle structure and content.
+
+<p align="center">
+  <img src="static/images/method.png" alt="Method overview" width="90%">
+</p>
+
+**(ii) A permutation-invariant target lets the prior do the spatial work.** At every denoising step we compute a *soft, differentiable* PQ-luminance histogram of the Tweedie estimate, take its Wasserstein-1 distance to a target histogram, and back-propagate through the VAE decoder to obtain an additive guidance term on the velocity (or score). Because the histogram is permutation-invariant, LumaGuide only constrains *which* luminances appear and in what proportions — not *where* — which is exactly the part the diffusion prior is bad at.
+
+<p align="center">
+  <img src="static/images/compare.jpg" alt="Per-pixel PQ comparison" width="92%">
+</p>
+
+The same objective extends to **video** by adding a Temporal Luminance Coherence (TLC) term that penalizes highlight flicker between frames, yielding zero-shot HDR video without retraining the backbone.
+
+## 📊 Results
+
+LumaGuide reshapes generated PQ-luminance distributions toward HDR targets while preserving semantics across Flux.1, SD3, SDXL, and CogVideoX. See the [project page](https://shreshthsaini.github.io/LumaGuide/) and Tables 1–3 in the paper for full quantitative results, including subjective JOD scores against HDR baselines.
 
 ## Citation
 
-If you find LumaGuide useful, please consider citing:
+If you find LumaGuide useful, please cite:
 
 ```bibtex
 @article{chen2026lumaguide,
@@ -111,8 +228,13 @@ If you find LumaGuide useful, please consider citing:
 
 ## Acknowledgements
 
-This work was conducted at the Laboratory for Image and Video Engineering ([LIVE](https://live.ece.utexas.edu/)), The University of Texas at Austin, with support from Google.
+This work was conducted at the Laboratory for Image and Video Engineering ([LIVE](https://live.ece.utexas.edu/)), The University of Texas at Austin, with support from Google. We thank the authors of the following projects whose ideas and code inform our pipelines:
+
+- [Flux.1](https://github.com/black-forest-labs/flux)
+- [Stable Diffusion 3](https://github.com/Stability-AI/sd3-ref) / [SDXL](https://github.com/Stability-AI/generative-models)
+- [CogVideoX](https://github.com/THUDM/CogVideo)
+- [Diffusers](https://github.com/huggingface/diffusers)
 
 ## Contact
 
-For questions about the paper or code release timeline, please open an issue or reach out to the authors.
+For questions about the paper or code-release timeline, please open an issue or reach out to the authors directly.
