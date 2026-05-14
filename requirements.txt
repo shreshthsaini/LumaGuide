@@ -1,0 +1,20 @@
+# LumaGuide minimal inference dependencies.
+#
+# Tested with CUDA 12.1 + Python 3.10/3.11/3.13.
+
+# Core
+torch>=2.3
+diffusers>=0.30
+transformers>=4.43
+accelerate>=0.30
+sentencepiece>=0.2.0          # T5 tokenizer
+
+# HDR I/O
+opencv-python>=4.9            # .hdr (RGBE)
+pyexr>=0.3                    # .exr (OpenEXR float32)
+imageio>=2.34                 # .hdr writer (linear cd/m²)
+
+# Numerics + plotting
+numpy>=1.26
+pillow>=10.0
+matplotlib>=3.8               # diagnostic histogram overlay
