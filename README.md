@@ -3,7 +3,7 @@
 # LumaGuide: Distribution Shaping for Training-Free HDR Generation in Diffusion Models
 
 <p align="center">
-  <a href="./LumaGuide.pdf"><img src="https://img.shields.io/badge/Paper-PDF-red?style=flat-square&labelColor=444444" alt="Paper PDF"></a>
+  <a href="https://arxiv.org/pdf/2607.26237"><img src="https://img.shields.io/badge/Paper-PDF-red?style=flat-square&labelColor=444444" alt="Paper PDF"></a>
   <a href="#"><img src="https://img.shields.io/badge/Paper-arXiv%20(soon)-b31b1b?style=flat-square&labelColor=444444" alt="arXiv coming soon"></a>
   <a href="https://shreshthsaini.github.io/LumaGuide/"><img src="https://img.shields.io/badge/Project-Page-1f6feb?style=flat-square&labelColor=444444" alt="Project Page"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square&labelColor=444444" alt="MIT License"></a>
