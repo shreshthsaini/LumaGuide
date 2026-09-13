@@ -4,7 +4,8 @@
 
 <p align="center">
   <a href="https://arxiv.org/pdf/2607.26237"><img src="https://img.shields.io/badge/Paper-PDF-red?style=flat-square&labelColor=444444" alt="Paper PDF"></a>
-  <a href="#"><img src="https://img.shields.io/badge/Paper-arXiv%20(soon)-b31b1b?style=flat-square&labelColor=444444" alt="arXiv coming soon"></a>
+  <a href="https://arxiv.org/abs/2607.26237"><img src="https://img.shields.io/badge/arXiv-2607.26237-b31b1b?style=flat-square&labelColor=444444" alt="arXiv"></a>
+  <a href="https://huggingface.co/shreshthsaini/LumaGuide"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Weights-ffd21e?style=flat-square&labelColor=444444" alt="Hugging Face weights"></a>
   <a href="https://shreshthsaini.github.io/LumaGuide/"><img src="https://img.shields.io/badge/Project-Page-1f6feb?style=flat-square&labelColor=444444" alt="Project Page"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square&labelColor=444444" alt="MIT License"></a>
   <a href="#"><img src="https://img.shields.io/badge/Notebook-Colab%20(soon)-F9AB00?style=flat-square&labelColor=444444" alt="Colab coming soon"></a>
@@ -22,9 +23,9 @@
 
 </div>
 
-LumaGuide is a **training-free** framework for distribution shaping in pretrained diffusion models. Instead of touching weights, we steer the sampling trajectory to match a target feature distribution via differentiable, energy-based guidance — and instantiate it for HDR image generation by shaping luminance in perceptually-uniform PQ space.
+LumaGuide is a **training-free** framework for distribution shaping in pretrained diffusion models. Instead of touching weights, we steer the sampling trajectory to match a target feature distribution via differentiable, energy-based guidance, and instantiate it for HDR image generation by shaping luminance in perceptually-uniform PQ space.
 
-🚀 **Zero-training:** no fine-tuning, no LoRAs — only a tiny 32-bin text→histogram regressor (~300K params)  
+🚀 **Zero-training:** no fine-tuning, no LoRAs, only a tiny 32-bin text→histogram regressor (~300K params)  
 🎯 **PQ-domain, VAE-grounded:** soft histogram + Wasserstein-1 guidance back-propagated through the Flux VAE  
 🎛 **Three target modes:** caption-driven regressor, reference HDR image, or a manual 32-bin histogram  
 📡 **HDR I/O out of the box:** writes Radiance `.hdr` in linear cd/m² + a diagnostic ACES Filmic EV ladder  
@@ -36,6 +37,8 @@ LumaGuide is a **training-free** framework for distribution shaping in pretraine
 
 ## 🔥 News
 
+- **[2026/09/13]** `regressor.pt` and the test prompts are mirrored on Hugging Face: https://huggingface.co/shreshthsaini/LumaGuide.
+- **[2026/08/06]** arXiv preprint is up: https://arxiv.org/abs/2607.26237.
 - **[2026/05/14]** Reference inference code, pretrained text→histogram regressor, and 100-prompt test set released. See [Usage](#-usage) below.
 - **[2026/05/13]** Project page is live: https://shreshthsaini.github.io/LumaGuide/.
 - **[2026/05/13]** Paper submitted to NeurIPS 2026.
@@ -52,8 +55,8 @@ pip install -r requirements.txt
 
 You will also need:
 
-- **Flux.1-dev** — downloaded automatically from Hugging Face on first run (~24 GB). Run `huggingface-cli login` if you don't already have gated-model access.
-- **`regressor.pt`** — the pretrained text→histogram regressor (~1.1 MB) is bundled in this repo and is the default for `--target regressor`.
+- **Flux.1-dev**: downloaded automatically from Hugging Face on first run (~24 GB). Run `huggingface-cli login` if you don't already have gated-model access.
+- **`regressor.pt`**: the pretrained text→histogram regressor (~1.1 MB) is bundled in this repo and is the default for `--target regressor`.
 
 ## 🚀 Usage
 
@@ -65,7 +68,7 @@ You will also need:
 | `reference`   | a reference `.hdr` / `.exr` image         | match an existing HDR's mood   |
 | `manual`      | a 32-element `.npy` array (sums to 1)     | precise user-specified DR      |
 
-### Mode 1 — caption-driven (regressor)
+### Mode 1: caption-driven (regressor)
 
 ```bash
 python lumaguide.py \
@@ -75,7 +78,7 @@ python lumaguide.py \
     --regressor_ckpt regressor.pt
 ```
 
-### Mode 2 — reference-driven
+### Mode 2: reference-driven
 
 ```bash
 python lumaguide.py \
@@ -85,7 +88,7 @@ python lumaguide.py \
     --reference my_reference.hdr
 ```
 
-### Mode 3 — manually-specified histogram
+### Mode 3: manually-specified histogram
 
 Construct any 32-bin distribution over PQ codes that sums to 1:
 
@@ -112,10 +115,10 @@ python lumaguide.py \
 
 For each run the script writes:
 
-- `<output_hdr>` — Radiance `.hdr` in linear cd/m² (BT.2020 RGB primaries)
-- `<output_dir>/ev{-2,+0,+2}.png` — diagnostic ACES Filmic + sRGB EV ladder
+- `<output_hdr>`: Radiance `.hdr` in linear cd/m² (BT.2020 RGB primaries)
+- `<output_dir>/ev{-2,+0,+2}.png`: diagnostic ACES Filmic + sRGB EV ladder
 
-To view the HDR file: any of the standard tools work — `pfsview`, OCIO-aware DaVinci Resolve, the `pfstools` suite. The EV ladder PNGs let you preview shadow / midtone / highlight content separately on any sRGB display.
+To view the HDR file: any of the standard tools work: `pfsview`, OCIO-aware DaVinci Resolve, the `pfstools` suite. The EV ladder PNGs let you preview shadow / midtone / highlight content separately on any sRGB display.
 
 ## 🎛 Key hyperparameters
 
@@ -138,19 +141,19 @@ To view the HDR file: any of the standard tools work — `pfsview`, OCIO-aware D
 
 LumaGuide rests on two observations about how distribution constraints interact with diffusion sampling.
 
-**(i) Diffusion priors already encode rich semantics; HDR is a *distributional* mismatch.** Pretrained image / video diffusion models reproduce the *statistical biases* of their training data — mostly 8-bit, SDR content. They can generate plausible scenes but cannot reach the dynamic range of real HDR captures. LumaGuide leaves the semantic prior untouched and only constrains *global luminance statistics*, so the model is free to handle structure and content.
+**(i) Diffusion priors already encode rich semantics; HDR is a *distributional* mismatch.** Pretrained image / video diffusion models reproduce the *statistical biases* of their training data, mostly 8-bit SDR content. They can generate plausible scenes but cannot reach the dynamic range of real HDR captures. LumaGuide leaves the semantic prior untouched and only constrains *global luminance statistics*, so the model is free to handle structure and content.
 
 <p align="center">
   <img src="static/images/method.png" alt="Method overview" width="90%">
 </p>
 
-**(ii) A permutation-invariant target lets the prior do the spatial work.** At every denoising step we compute a *soft, differentiable* PQ-luminance histogram of the Tweedie estimate, take its Wasserstein-1 distance to a target histogram, and back-propagate **through the VAE decoder only** (the transformer is always called under `torch.no_grad()` — this is what makes the method zero-training). Because the histogram is permutation-invariant, LumaGuide only constrains *which* luminances appear and in what proportions — not *where* — which is exactly the part the diffusion prior is bad at.
+**(ii) A permutation-invariant target lets the prior do the spatial work.** At every denoising step we compute a *soft, differentiable* PQ-luminance histogram of the Tweedie estimate, take its Wasserstein-1 distance to a target histogram, and back-propagate **through the VAE decoder only** (the transformer is always called under `torch.no_grad()`, which is what makes the method zero-training). Because the histogram is permutation-invariant, LumaGuide only constrains *which* luminances appear and in what proportions, not *where*, which is exactly the part the diffusion prior is bad at.
 
 <p align="center">
   <img src="static/images/compare.jpg" alt="Per-pixel PQ comparison" width="92%">
 </p>
 
-The same objective extends to **video** by adding a Temporal Luminance Coherence (TLC) term that penalizes highlight flicker between frames, yielding zero-shot HDR video without retraining the backbone (release pending — see Roadmap).
+The same objective extends to **video** by adding a Temporal Luminance Coherence (TLC) term that penalizes highlight flicker between frames, yielding zero-shot HDR video without retraining the backbone (release pending, see Roadmap).
 
 ## 📊 Results
 
@@ -167,14 +170,14 @@ Shipped today: ✅ &nbsp;&nbsp;Open: ⬜
 - [x] Sampler hooks for **Flux.1-dev**
 - [x] HDR I/O (Radiance `.hdr` + `.exr`) and ACES Filmic EV-ladder diagnostics
 - [x] `requirements.txt` with pinned minimums
-- [x] `LICENSE` (MIT — note Flux.1-dev's own non-commercial license applies)
+- [x] `LICENSE` (MIT; note Flux.1-dev's own non-commercial license applies)
 - [ ] Sampler hooks for SD3 and SDXL
 - [ ] CogVideoX integration with Temporal Luminance Coherence (TLC)
 - [ ] Hydra / YAML configs to reproduce all paper results
 
 ### Pretrained assets
-- [x] `regressor.pt` — pretrained text→histogram regressor (32-bin, ~300K params)
-- [x] `test_prompts.csv` — 100-prompt HDR test set used in the paper
+- [x] `regressor.pt`: pretrained text→histogram regressor (32-bin, ~300K params)
+- [x] `test_prompts.csv`: 100-prompt HDR test set used in the paper
 - [ ] Library of named target presets (`hdr_outdoor`, `low_key`, `neon`, …)
 - [ ] Regressor training script + caption ↔ HDR histogram pairs
 - [ ] Subjective-study stimuli + JOD scores (subject to data licensing)
@@ -191,8 +194,8 @@ Shipped today: ✅ &nbsp;&nbsp;Open: ⬜
 - [ ] Baseline configs (LEDiff, BracketDiffusion, X2HDR)
 
 ### Docs & polish
-- [ ] arXiv preprint + canonical citation
-- [ ] `docs/method.md` — soft-histogram gradient derivation
+- [x] arXiv preprint + canonical citation
+- [ ] `docs/method.md`: soft-histogram gradient derivation
 - [ ] `CONTRIBUTING.md`
 - [ ] Project page: video reel, author profile links
 
@@ -204,7 +207,7 @@ If you find LumaGuide useful, please cite:
 @article{chen2026lumaguide,
   title   = {LumaGuide: Distribution Shaping for Training-Free HDR Generation in Diffusion Models},
   author  = {Chen, Bowen and Saini, Shreshth and Adsumilli, Balu and Bovik, Alan C.},
-  journal = {arXiv preprint},
+  journal = {arXiv preprint arXiv:2607.26237},
   year    = {2026}
 }
 ```
@@ -213,8 +216,8 @@ If you find LumaGuide useful, please cite:
 
 This work was conducted at the Laboratory for Image and Video Engineering ([LIVE](https://live.ece.utexas.edu/)), The University of Texas at Austin, with support from Google. We thank the authors of the projects our pipeline builds on:
 
-- [Flux.1](https://github.com/black-forest-labs/flux) — Black Forest Labs
-- [Diffusers](https://github.com/huggingface/diffusers) — Hugging Face
+- [Flux.1](https://github.com/black-forest-labs/flux) by Black Forest Labs
+- [Diffusers](https://github.com/huggingface/diffusers) by Hugging Face
 
 ## License
 
